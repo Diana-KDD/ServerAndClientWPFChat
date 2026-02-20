@@ -35,17 +35,18 @@ namespace ChatServer
         {
             try
             {
-                string jsonresponse = await Reader.ReadLineAsync();
-                Console.WriteLine($"Received JSON: {jsonresponse}");
-                if (!string.IsNullOrEmpty(jsonresponse))
+                string? jsonResponse = await Reader.ReadLineAsync();
+                Console.WriteLine($"Received JSON: {jsonResponse}");
+                if (!string.IsNullOrEmpty(jsonResponse))
                 {
-                    var data = JsonHelper.Deserialize<LoginRequest>(jsonresponse);
+                    var envelopeResponse = JsonHelper.Deserialize<Envelope>(jsonResponse);
+                    var data = JsonHelper.Deserialize<LoginRequest>(envelopeResponse.Json);
 
                     this.Name = data.UserName;
 
-                    string? message = $"[{Name}] come in to chat";
+                    string? message = $"{Name} come in to chat";
 
-                    await listener.SendMessageToAllAsync(message, this.Id, TypeMessage.SystemMessage);
+                    await listener.SendAndFormingMessageToAllAsync(message, this.Id, MessageType.SystemMessage);
                     Console.WriteLine(message);
 
                     while (true)
@@ -56,24 +57,22 @@ namespace ChatServer
 
                             if (string.IsNullOrEmpty(message)) continue;
 
-                            var dataMess = JsonHelper.Deserialize<ChatMessage>(message);
+                            envelopeResponse = JsonHelper.Deserialize<Envelope>(message);
 
-                            if(dataMess.Type == TypeMessage.Message)
-                                await listener.SendMessageToAllAsync(dataMess.Message, 
-                                                                     this.Id, 
-                                                                     TypeMessage.Message);
-
-                            if (dataMess.Type == TypeMessage.SystemMessage)
-                                await listener.SendMessageToAllAsync(dataMess.Message, 
-                                                                     this.Id, 
-                                                                     TypeMessage.SystemMessage);
-                            
-                            Console.WriteLine(message);
+                            if(envelopeResponse.RequestType == RequestType.ChatMessage)
+                            {
+                                await UnpackingChatMessage(envelopeResponse.Json);
+                            }
+                            else if(envelopeResponse.RequestType == RequestType.CommandMessage)
+                            {
+                                await UnpackingCommandMessage(envelopeResponse.Json);
+                            }
+                            Console.WriteLine($"Приняли: {message}");
                         }
                         catch
                         {
                             message = $"{Name} out from chat";
-                            await listener.SendMessageToAllAsync(message, this.Id, TypeMessage.SystemMessage);
+                            Console.WriteLine(message);
                         }
                     }
                 }
@@ -87,6 +86,17 @@ namespace ChatServer
             {
                 listener.RemoveClient(this.Id);
             }
+        }
+
+        private async Task UnpackingChatMessage(string json)
+        {
+            var dataChatMess = JsonHelper.Deserialize<ChatMessage>(json);
+            await listener.SendAndFormingMessageToAllAsync(dataChatMess, this.Id);
+        }
+        private async Task UnpackingCommandMessage(string json)
+        {
+            var command = JsonHelper.Deserialize<CommandMessage>(json);
+            await listener.SendAndFormingCommandResponseToClientAsync(command, this.Id);
         }
 
         public void Close()

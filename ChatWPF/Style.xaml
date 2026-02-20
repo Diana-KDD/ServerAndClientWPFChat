@@ -13,6 +13,12 @@
         <Setter Property="Control.Padding" Value="10"/>
     </Style>
 
+    <Style x:Key="ChatHeaderBtn" TargetType="Button">
+        <Setter Property="Control.FontFamily" Value="Times New Roman"/>
+        <Setter Property="Control.FontSize" Value="18"/>
+        <Setter Property="Control.Padding" Value="10"/>
+    </Style>
+
     <Style x:Key="ChatStyleElement">
         <Setter Property="Control.FontFamily" Value="Times New Roman"/>
         <Setter Property="Control.FontSize" Value="23"/>
