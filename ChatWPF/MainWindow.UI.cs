@@ -56,6 +56,8 @@ namespace ChatWPF
             TextBox textBoxChat = new TextBox();
             textBoxChat.Name = "textBoxChat";
             textBoxChat.Style = (Style)Resources["ChatStyleElement"];
+            textBoxChat.ContextMenuOpening += MainTextBox_ContextMenuOpening;
+            textBoxChat.TextChanged += TextBox_TextChanged;
 
             Button btnToSend = new Button() { Content = ">>" };
             btnToSend.Name = "btnToSend";

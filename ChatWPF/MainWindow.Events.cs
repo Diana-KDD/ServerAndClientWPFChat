@@ -1,7 +1,8 @@
-﻿using System.Windows;
+﻿using ClassLibraryJson;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
-using ClassLibraryJson;
 
 namespace ChatWPF
 {
@@ -79,6 +80,75 @@ namespace ChatWPF
                 textBoxMessage.Focus();
                 btn.IsEnabled = true;
             }
+        }
+
+        private async void MainTextBox_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            TextBox textBox = sender as TextBox;
+
+            Point clickPoint = Mouse.GetPosition(textBox);
+            int charIndex = textBox.GetCharacterIndexFromPoint(clickPoint, true);
+
+            if (charIndex >= 0 && charIndex < textBox.Text.Length)
+            {
+
+                string word = correctionWord.FindWordAtPosition(textBox.Text, charIndex);
+                bool result = correctionWord.CheckWordInDictionary(word);
+
+                if (result == false)
+                {
+                    List<String> correctWords = await correctionWord.SearchCorrectWords(word);
+                    if (correctWords != null && correctWords.Count > 0)
+                    {
+                        BuildContextMenuWithSuggestions(textBox, word, correctWords);
+
+                        e.Handled = true;
+                    }
+                }
+                else
+                {
+                    e.Handled = false;
+                }
+            }
+            else
+            {
+                MessageBox.Show("Клик был не по тексту");
+            }
+        }
+
+        private void BuildContextMenuWithSuggestions(TextBox textBox, string word, List<string> correctWords)
+        {
+            ContextMenu menu = new ContextMenu();
+
+            foreach (string suggestion in correctWords.Take(5))
+            {
+                MenuItem item = new MenuItem();
+                item.Header = suggestion;
+                item.Click += (s, e) => correctionWord.ReplaceWord(textBox, word, suggestion);
+                menu.Items.Add(item);
+            }
+
+            if (correctWords.Any())
+                menu.Items.Add(new Separator());
+
+            MenuItem addItem = new MenuItem();
+            addItem.Header = $"Добавить в словарь";
+            addItem.Click += (s, e) => correctionWord.AddWordToDictionary(textBox, word);
+            menu.Items.Add(addItem);
+
+            menu.Items.Add(new Separator());
+
+            menu.Items.Add(new MenuItem { Header = "Вырезать", Command = ApplicationCommands.Cut });
+            menu.Items.Add(new MenuItem { Header = "Копировать", Command = ApplicationCommands.Copy });
+            menu.Items.Add(new MenuItem { Header = "Вставить", Command = ApplicationCommands.Paste });
+
+            textBox.ContextMenu = menu;
+        }
+
+        private void TextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            TextBox textBox = (TextBox)sender;
+            correctionWord.ProcessText(textBox);
         }
 
         protected override void OnClosed(EventArgs e)

@@ -22,6 +22,8 @@ namespace ChatWPF
 
         private StackPanel chatStackPanel;
 
+        CorrectionWord correctionWord = new CorrectionWord();
+
         public MainWindow()
         {
             InitializeComponent();
